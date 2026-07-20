@@ -105,10 +105,14 @@ public class Procesar {
             .getParent()
             .resolve(nombreArchivo + "_procesado.csv");        
 
-        try (CSVWriter writer = new CSVWriter(new FileWriter(archivoSalida.toFile()))) {
+        try (CSVWriter writer = new CSVWriter(new FileWriter(archivoSalida.toFile()),
+                CSVWriter.DEFAULT_SEPARATOR,
+                CSVWriter.NO_QUOTE_CHARACTER,
+                CSVWriter.DEFAULT_ESCAPE_CHARACTER,
+                CSVWriter.DEFAULT_LINE_END)) {
 
             writer.writeNext(encabezado);
-            writer .writeAll(filas);
+            writer.writeAll(filas);
 
         } catch (IOException e) {
             e.printStackTrace();
