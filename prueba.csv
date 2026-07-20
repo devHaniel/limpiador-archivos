@@ -1,0 +1,8 @@
+nombre,edad,correo,activo
+Haniel,30,haniel@email.com,true
+Ana,25,ana@correo,false
+Carlos,17,carlos@email.com,true
+Maria,veinticinco,maria@email.com,false
+Pedro,35,pedro@dominio.com,activo
+Luis,-5,luis@valido.com,true
+Sofia,,sofia@email.com,true
