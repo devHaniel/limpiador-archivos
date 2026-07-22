@@ -19,14 +19,24 @@ public class Procesar {
 
 
     String ruta;
-
     String[] encabezado;
     private List<String[]> filas = new ArrayList<>();
-
-    private List<String[]> filasFallas = new ArrayList<>();
-
+    private List<FilaError> filasFallas = new ArrayList<>();
     private List<ColumnConfig> columnConfigs;
+    private boolean leido = false;
 
+    public static class FilaError {
+        private final String[] fila;
+        private final List<String> errores;
+
+        FilaError(String[] fila, List<String> errores) {
+            this.fila = fila;
+            this.errores = errores;
+        }
+
+        public String[] getFila() { return fila; }
+        public List<String> getErrores() { return errores; }
+    }
 
     public Procesar(String ruta, List<ColumnConfig> columnConfigs) {
         this.ruta = ruta;
@@ -34,19 +44,14 @@ public class Procesar {
     }
 
     public void procesar() {
-
-        if(!Files.exists(Path.of(ruta)))
-        {
+        if (!Files.exists(Path.of(ruta))) {
             throw new RuntimeException("El archivo no existe en la ruta especificada: " + ruta);
         }
-
         lectura();
-
     }
 
-    private boolean filaValida(String[] fila)
-    {
-        boolean valida = true;
+    private ValidationResult filaValida(String[] fila) {
+        ValidationResult result = new ValidationResult();
 
         for (ColumnConfig config : columnConfigs) {
             int idx = config.getColumnIndex();
@@ -54,42 +59,70 @@ public class Procesar {
 
             String valor = fila[idx];
             IValidator validator = config.getValidator();
-
             if (validator == null) continue;
 
-            ValidationResult result = validator.validate(valor, config);
-
-            if (!result.isValid()) {
-                valida = false;
-                System.err.printf("Columna %d: %s%n", idx, String.join("; ", result.getErrors()));
+            ValidationResult r = validator.validate(valor, config);
+            if (!r.isValid()) {
+                result.addErrors(r.getErrors());
             }
         }
 
-        return valida;
+        return result;
     }
 
 
-    public void lectura()
-    {
+    public void lectura() {
+        if (leido) return;
+        leido = true;
+
         try (CSVReader reader = new CSVReader(new FileReader(ruta))) {
-            
-            encabezado = reader.readNext(); // Leer la primera línea (encabezado)
+            encabezado = reader.readNext();
             if (encabezado == null) {
                 throw new RuntimeException("El archivo CSV está vacío o no tiene encabezado.");
             }
-            
-            String[] fila;
 
+            String[] fila;
             while ((fila = reader.readNext()) != null) {
-                if (filaValida(fila)) {
+                ValidationResult result = filaValida(fila);
+                if (result.isValid()) {
                     filas.add(fila);
                 } else {
-                    filasFallas.add(fila);
+                    filasFallas.add(new FilaError(fila, result.getErrors()));
                 }
             }
         } catch (IOException | CsvValidationException e) {
-            e.printStackTrace();
+            throw new RuntimeException("Error al leer el archivo CSV", e);
         }
+    }
+
+    public String previsualizacion() {
+        if (!leido) {
+            if (!Files.exists(Path.of(ruta))) {
+                throw new RuntimeException("El archivo no existe en la ruta especificada: " + ruta);
+            }
+            lectura();
+        }
+
+        if (encabezado == null || encabezado.length == 0) {
+            throw new RuntimeException("Error en lectura, no existen datos a mostrar.");
+        }
+
+        StringBuilder sB = new StringBuilder();
+
+        sB.append("=== VISTA PREVIA ===\n");
+        sB.append("Encabezado: ").append(String.join(" | ", encabezado)).append("\n");
+        sB.append("Primeras 5 filas:\n");
+
+        int limite = Math.min(filas.size(), 5);
+        for (int i = 0; i < limite; i++) {
+            sB.append("  ").append(String.join(" | ", filas.get(i))).append("\n");
+        }
+
+        if (filas.size() > 5) {
+            sB.append("  ... y ").append(filas.size() - 5).append(" filas más.\n");
+        }
+
+        return sB.toString();
     }
 
     public void escribir()
@@ -115,8 +148,12 @@ public class Procesar {
             writer.writeAll(filas);
 
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new RuntimeException("Error al escribir el archivo de salida", e);
         }
+    }
+
+    public List<FilaError> getFilasFallas() {
+        return filasFallas;
     }
 
 

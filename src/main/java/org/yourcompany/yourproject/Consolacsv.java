@@ -26,7 +26,11 @@ public class Consolacsv {
 
         Procesar p = new Procesar("/home/haniel/Documents/JAVA/consolacsv/prueba.csv", configs);
         p.procesar();   // lee y valida
-        p.escribir();   // genera *_procesado.csv
+        // p.escribir();   // genera *_procesado.csv
+
+        // System.out.println("Filas falladas: ");
+
+        System.out.println(p.previsualizacion());
 
     }
     

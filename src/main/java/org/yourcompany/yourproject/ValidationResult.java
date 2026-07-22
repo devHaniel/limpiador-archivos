@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ValidationResult {
-     private boolean valid;
     private List<String> errors = new ArrayList<>();
 
     public void addError(String error){
-        valid = false;
         errors.add(error);
+    }
+
+    public void addErrors(List<String> nuevos) {
+        errors.addAll(nuevos);
     }
 
     public boolean isValid(){
